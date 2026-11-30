@@ -38,7 +38,7 @@ Cleaning the data
 homicide_df = 
   read_csv("data/homicide-data.csv") |> 
    mutate(
-    city_state = str_c(city, state, sep = ", "),
+    city_state = str_c(city, str_to_upper(state), sep = ", "),
     resolved = as.numeric(disposition == "Closed by arrest"),
     victim_age = as.numeric(victim_age)) |> 
   filter(
@@ -73,17 +73,41 @@ baltimore_sex_or =
   filter(term == "victim_sexMale") |> 
   mutate(
     OR = exp(estimate),
-    OR_lower = exp(estimate - 1.96 * std.error),
-    OR_upper = exp(estimate + 1.96 * std.error),
+    lower_ci = exp(estimate - 1.96 * std.error),
+    upper_ci = exp(estimate + 1.96 * std.error),
     term = str_replace(term, "^victim_sex", "Victim sex: ")) |> 
-  select(term, OR, OR_lower, OR_upper) 
+  select(term, OR, lower_ci, upper_ci) 
 
 baltimore_sex_or |> 
   knitr::kable(digits = 3)
 ```
 
-In Baltimore, MD, keeping victim age and race fixed, homicides with male victims have 0.426 times the odds of being solves compared to homicides with female victims (aOR = `r baltimore_sex_or |> pull(OR) |> round(3)`, 95% CI (`r baltimore_sex_or |> pull(OR_lower) |> round(3)`, `r baltimore_sex_or |> pull(OR_upper) |> round(3)`)).
+In Baltimore, MD, keeping victim age and race fixed, homicides with male victims have 0.426 times the odds of being solved compared to homicides with female victims (aOR = `r baltimore_sex_or |> pull(OR) |> round(3)`, 95% CI (`r baltimore_sex_or |> pull(lower_ci) |> round(3)`, `r baltimore_sex_or |> pull(upper_ci) |> round(3)`)).
 
+
+```{r}
+cities_df = 
+  homicide_df |> 
+  nest(datasets = -city_state) |> 
+  mutate(
+    fits = map(datasets, \(data) glm(resolved ~ victim_age + victim_race + victim_sex, data = data, family = binomial())),
+    results = map(fits, broom::tidy)
+  ) |> 
+  select(-datasets, -fits) |> 
+  unnest(results) |> 
+  filter(term == "victim_sexMale") |> 
+  mutate(
+    OR = exp(estimate),
+    lower_ci = exp(estimate - 1.96 * std.error),
+    upper_ci = exp(estimate + 1.96 * std.error)
+  ) |> 
+  select(city_state, OR, lower_ci, upper_ci) 
+
+cities_df |> 
+  knitr::kable(
+    digits = 3,
+    caption = "Adjusted ORs for solving homicides comparing male to female victims (ref=female)")
+```
 
 
 
