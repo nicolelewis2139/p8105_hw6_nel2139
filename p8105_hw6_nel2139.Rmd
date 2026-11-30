@@ -131,8 +131,7 @@ cities_df |>
   )
 ```
 
-
-
+Adjusted ORs range from about 0.26 (New York, NY) to 1.77 (Albuquerque, NM), with most cities having an adjusted OR below 1, suggesting that homicides with male victims tend to have lower odds of being solved than those with female victims, adjusting for victim age and race. Confidence intervals tend to be wider among cities with higher estimated ORs. 
 
 
 
