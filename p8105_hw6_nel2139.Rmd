@@ -10,7 +10,8 @@ library(tidyverse)
 knitr::opts_chunk$set(
   fig.width = 6,
   fig.asp = .6,
-  out.width = "90%"
+  out.width = "90%",
+   dpi = 300
 )
 
 theme_set(theme_minimal() + theme(legend.position = "bottom"))
@@ -34,7 +35,7 @@ library(p8105.datasets)
 
 Cleaning the data 
 
-```{r}
+```{r, message = FALSE, warning = FALSE}
 homicide_df = 
   read_csv("data/homicide-data.csv") |> 
    mutate(
@@ -84,6 +85,7 @@ baltimore_sex_or |>
 
 In Baltimore, MD, keeping victim age and race fixed, homicides with male victims have 0.426 times the odds of being solved compared to homicides with female victims (aOR = `r baltimore_sex_or |> pull(OR) |> round(3)`, 95% CI (`r baltimore_sex_or |> pull(lower_ci) |> round(3)`, `r baltimore_sex_or |> pull(upper_ci) |> round(3)`)).
 
+Logistic regression for each city
 
 ```{r}
 cities_df = 
@@ -109,6 +111,25 @@ cities_df |>
     caption = "Adjusted ORs for solving homicides comparing male to female victims (ref=female)")
 ```
 
+Plot of adjusted ORs by city 
+
+```{r, fig.width = 12, fig.height = 7, out.width = "100%"}
+cities_df |> 
+  mutate(city_state = fct_reorder(city_state, OR)) |> 
+  ggplot(aes(x = city_state, y = OR)) +
+  geom_point() +
+  geom_errorbar(aes(ymin = lower_ci, ymax = upper_ci)) +
+  geom_hline(yintercept = 1, linetype = "dashed", color = "red") +
+  theme(
+    text = element_text(size = 14),
+    axis.text.x = element_text(angle = 80, hjust = 1)) + 
+  labs(
+    x = "City, State",
+    y = "Adjusted OR (95% CI)",
+    title = "Adjusted ORs for solving homicides comparing male to female victims",
+    caption = "Ref = female \nPoints = adjusted OR, Bars = 95% CI\nRed dashed line = OR of 1"
+  )
+```
 
 
 
