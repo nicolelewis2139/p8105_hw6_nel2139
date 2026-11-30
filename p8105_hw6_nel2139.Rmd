@@ -24,8 +24,70 @@ scale_colour_discrete = scale_colour_viridis_d
 scale_fill_discrete = scale_fill_viridis_d
 ```
 
-
 ```{r}
 library(tidyverse)
 library(p8105.datasets)
 ```
+
+
+## Problem 1 
+
+Cleaning the data 
+
+```{r}
+homicide_df = 
+  read_csv("data/homicide-data.csv") |> 
+   mutate(
+    city_state = str_c(city, state, sep = ", "),
+    resolved = as.numeric(disposition == "Closed by arrest"),
+    victim_age = as.numeric(victim_age)) |> 
+  filter(
+    !(city_state %in% c("Dallas, TX", "Phoenix, AZ", "Kansas City, MO", "Tulsa, AL")),
+    victim_race %in% c("White", "Black")
+  ) |> 
+  mutate(victim_race = fct_relevel(victim_race, "White")) |> 
+  select(city_state, resolved, victim_age, victim_race, victim_sex)
+```
+
+Baltimore, MD logistic regression 
+
+```{r}
+baltimore_fit_logistic = 
+  homicide_df |> 
+  filter(city_state == "Baltimore, MD") |> 
+  glm(resolved ~ victim_age + victim_race + victim_sex, data = _, family = binomial())
+  
+baltimore_fit_logistic |> 
+  broom::tidy() |> 
+  mutate(OR = exp(estimate)) |> 
+  select(term, log_OR = estimate, OR, p.value) |> 
+  mutate(
+    term = str_replace(term, "^victim_race", "Victim race: "),
+    term = str_replace(term, "^victim_sex", "Victim sex: "),
+    term = str_replace(term, "^victim_age", "Victim age")) |> 
+  knitr::kable(digits = 3)
+
+baltimore_sex_or = 
+  baltimore_fit_logistic |> 
+  broom::tidy() |> 
+  filter(term == "victim_sexMale") |> 
+  mutate(
+    OR = exp(estimate),
+    OR_lower = exp(estimate - 1.96 * std.error),
+    OR_upper = exp(estimate + 1.96 * std.error),
+    term = str_replace(term, "^victim_sex", "Victim sex: ")) |> 
+  select(term, OR, OR_lower, OR_upper) 
+
+baltimore_sex_or |> 
+  knitr::kable(digits = 3)
+```
+
+In Baltimore, MD, keeping victim age and race fixed, homicides with male victims have 0.426 times the odds of being solves compared to homicides with female victims (aOR = `r baltimore_sex_or |> pull(OR) |> round(3)`, 95% CI (`r baltimore_sex_or |> pull(OR_lower) |> round(3)`, `r baltimore_sex_or |> pull(OR_upper) |> round(3)`)).
+
+
+
+
+
+
+
+
