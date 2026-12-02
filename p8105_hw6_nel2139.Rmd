@@ -182,3 +182,35 @@ boot_results =
 
 ```
 
+
+Plot distribution of r-squared estimates 
+
+```{r}
+boot_results |> 
+  ggplot(aes(x = r.squared)) + 
+  geom_density() +
+  labs(
+    x = "r-squared",
+    y = "Density",
+    title = "Distribution of r-squared across 5000 bootstrap samples"
+  )
+```
+
+The bootstrap distribution of r-squared estimates is unimodal and approximately symmetric, however, the left tail is longer than the right. The distribution peaks at about 0.915, indicating that tmin and prcp together explain roughly 91.5% of the variability in tmax in Central Park, NY. 
+
+
+Plot distribution of beta1/beta2 estimates 
+
+```{r}
+boot_results |> 
+  ggplot(aes(x = beta_ratio)) + 
+  geom_density() + 
+  labs(
+    x = "beta1 / beta2",
+    y = "Density",
+    title = "Distribution of beta1 / beta2 across 5000 bootstrap samples"
+  )
+```
+
+The bootstrap distribution of beta1/beta2 estimates is extremely skewed, with most estimates concentrated near 0 and a long left tail. This is likely because the prcp coefficient (`beta_2`) is very close to 0, so dividing by it in some bootstrap samples produces very large ratios.  
+
