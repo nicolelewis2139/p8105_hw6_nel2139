@@ -133,5 +133,52 @@ cities_df |>
 
 Adjusted ORs range from about 0.26 (New York, NY) to 1.77 (Albuquerque, NM), with most cities having an adjusted OR below 1, suggesting that homicides with male victims tend to have lower odds of being solved than those with female victims, adjusting for victim age and race. Confidence intervals tend to be wider among cities with higher estimated ORs. 
 
+## Problem 2
 
+Load data and filter 
+
+```{r}
+set.seed(1)
+data("weather_df")
+
+central_park_df = 
+  weather_df |> 
+  filter(name == "CentralPark_NY") |> 
+  select(tmax, tmin, prcp)
+```
+
+Bootstrap 5000 samples, fit model and store estimates 
+
+```{r}
+boot_straps = 
+  central_park_df |> 
+  modelr::bootstrap(n = 5000) |> 
+  mutate(
+    models = map(strap, \(df) lm(tmax ~ tmin + prcp, data = df)),
+    coefficients = map(models, broom::tidy),
+    r2 = map(models, broom::glance)) |> 
+  select(-strap, -models) 
+
+r2_df = 
+  boot_straps |> 
+  unnest(r2) |> 
+  select(.id, r.squared)
+
+beta_df = 
+  boot_straps |> 
+  unnest(coefficients) |> 
+  select(.id, term, estimate) |> 
+  pivot_wider(
+    names_from = term, 
+    values_from = estimate) |> 
+  rename(
+    beta_1 = tmin,
+    beta_2 = prcp) |> 
+  mutate(beta_ratio = beta_1 / beta_2) |> 
+  select(.id, beta_ratio)
+
+boot_results = 
+  left_join(r2_df, beta_df, by = ".id")
+
+```
 
