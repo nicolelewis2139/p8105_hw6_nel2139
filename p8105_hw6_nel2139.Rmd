@@ -214,3 +214,21 @@ boot_results |>
 
 The bootstrap distribution of beta1/beta2 estimates is extremely skewed, with most estimates concentrated near 0 and a long left tail. This is likely because the prcp coefficient (`beta_2`) is very close to 0, so dividing by it in some bootstrap samples produces very large ratios.  
 
+95% confidence intervals 
+
+```{r}
+boot_results |> 
+  rename(r_squared = r.squared) |> 
+  pivot_longer(
+    r_squared:beta_ratio,
+    names_to = "term",
+    values_to = "estimate") |> 
+  group_by(term) |> 
+  summarize(
+    ci_lower = quantile(estimate, 0.025),
+    ci_upper = quantile(estimate, 0.975)) |> 
+  knitr::kable(digits = 3)
+```
+
+The 95% confidence interval for the estimated r-squared is (0.894, 0.928). 
+The 95% confidence interval for the estimated beta1/beta2 ratio is (-6581.952, 4342.943). This interval is very wide and includes 0, likely due to the prcp coefficient estimate being close to 0. 
