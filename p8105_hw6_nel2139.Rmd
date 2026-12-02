@@ -232,3 +232,13 @@ boot_results |>
 
 The 95% confidence interval for the estimated r-squared is (0.894, 0.928). 
 The 95% confidence interval for the estimated beta1/beta2 ratio is (-6581.952, 4342.943). This interval is very wide and includes 0, likely due to the prcp coefficient estimate being close to 0. 
+
+## Problem 3
+
+Load and clean data 
+
+```{r}
+birthweight_df = 
+  read_csv("data/birthweight.csv")
+```
+
