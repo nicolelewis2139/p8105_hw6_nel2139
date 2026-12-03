@@ -239,6 +239,33 @@ Load and clean data
 
 ```{r}
 birthweight_df = 
-  read_csv("data/birthweight.csv")
+  read_csv("data/birthweight.csv") |> 
+  rename(
+    baby_sex = babysex,
+    ga_weeks = gaweeks,
+    mom_age = momage,
+    del_wt = delwt,
+    pp_bmi = ppbmi,
+    pp_wt = ppwt,
+    wt_gain = wtgain,
+    menarche_age = menarche,
+    p_num_lbw = pnumlbw,
+    smoke_n = smoken,
+    p_num_sga = pnumsga) |> 
+  rename_with(\(x) str_replace(x, "^(.)", "\\1_"), 
+              c(bhead, blength, bwt, fincome, frace,
+                 mheight, mrace)) |> 
+  mutate(
+    baby_sex = case_match(baby_sex, 1 ~ "male", 2 ~ "female"),
+    baby_sex = as.factor(baby_sex),
+    malform = case_match(malform, 0 ~ "absent", 1 ~ "present"),
+    malform = as.factor(malform),
+    f_race = case_match(f_race, 1 ~ "white", 2 ~ "black", 3 ~ "asian", 4 ~ "puerto_rican", 8 ~ "other"),
+    f_race = as.factor(f_race),
+    m_race = case_match(m_race, 1 ~ "white", 2 ~ "black", 3 ~ "asian", 4 ~ "puerto_rican"),
+    m_race = as.factor(m_race)
+  )
+  
+  skimr::skim(birthweight_df) #no missing data
 ```
 
