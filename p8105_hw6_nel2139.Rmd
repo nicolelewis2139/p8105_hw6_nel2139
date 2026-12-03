@@ -288,6 +288,7 @@ summary(bwt_model)
 
 bwt_model |> 
   broom::tidy() |> 
+  select(term, estimate, p.value) |>
   knitr::kable(digits = 3)
   
 ```
@@ -299,6 +300,34 @@ Of the remaining variables, predictors were selected based on factors establishe
 Based on prior literature, the final predictors were gestational age (`ga_weeks`), maternal smoking (`smoke_n`), baby's sex (`baby_sex`), maternal height (`m_height`), maternal pre-pregnancy BMI (`pp_bmi`), and maternal weight gain during pregnancy (`wt_gain`). 
 
 Gestational age was included since a longer pregnancy allows more time for fetal growth. Additionally, one study identified gestational age, fetal sex, mother's height and pre-pregnancy BMI among the most important predictors of infant birth weight, so these were included (Liu et al., 2022). Maternal smoking was included as it is a well-established risk factor for low birthweight, with studies demonstrating an inverse relationship between infant birthweight and the number of cigarettes smoked per day (Vojisavljevic et al., 2024). Maternal pre-pregnancy BMI and maternal weight gain during pregnancy were both included, as each has been independently associated with infant birthweight (Frederick et al., 2008). With 4,342 observations and 6 estimated coefficients, the sample provides over 700 observations per coefficient, well above the commonly cited minimum of 10-20 per predictor, so coefficient estimates should be stable and the model is unlikely to be overfit.
+
+
+Plot
+
+```{r}
+birthweight_df |> 
+  modelr::add_predictions(bwt_model) |> 
+  modelr::add_residuals(bwt_model) |> 
+  ggplot(aes(x = pred, y = resid)) + 
+  geom_point(alpha = .3) + 
+  geom_hline(yintercept = 0, linetype = "dashed", color = "red") + 
+  labs(
+    x = "Fitted values (predicted birth weight, g)",
+    y = "Residuals (g)",
+    title = "Residuals vs. fitted values for proposed model")
+  
+```
+
+From this plot, we can see that residuals are generally centered around zero with no pronounced nonlinear pattern, suggesting the linearity assumption is reasonably satisfied. There are some potential issues, most notably that residuals appeared more dispersed at lower fitted values, suggesting variance of residuals may not be constant. There were also several large residuals, indicating that the model substantially over- or underestimated birth weight for some infants.  
+
+
+Model comparison
+
+```{r}
+
+```
+
+
 
 
 
