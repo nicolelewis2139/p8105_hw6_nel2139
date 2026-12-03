@@ -25,9 +25,11 @@ scale_colour_discrete = scale_colour_viridis_d
 scale_fill_discrete = scale_fill_viridis_d
 ```
 
-```{r}
+```{r, message = FALSE}
 library(tidyverse)
 library(p8105.datasets)
+library(mgcv)
+library(modelr)
 ```
 
 
@@ -253,7 +255,7 @@ birthweight_df =
     smoke_n = smoken,
     p_num_sga = pnumsga) |> 
   rename_with(\(x) str_replace(x, "^(.)", "\\1_"), 
-              c(bhead, blength, bwt, fincome, frace,
+              c(bhead, blength, fincome, frace,
                  mheight, mrace)) |> 
   mutate(
     baby_sex = case_match(baby_sex, 1 ~ "male", 2 ~ "female"),
@@ -279,18 +281,17 @@ birthweight_df =
 Creating a model 
 
 ```{r}
-bwt_model = 
+my_model = 
   birthweight_df |> 
   mutate(baby_sex = fct_relevel(baby_sex, "male")) |> 
-  lm(b_wt ~ ga_weeks + smoke_n + baby_sex + m_height + pp_bmi + wt_gain, data = _)
+  lm(bwt ~ ga_weeks + smoke_n + baby_sex + m_height + pp_bmi + wt_gain, data = _)
 
-summary(bwt_model)
+summary(my_model)
 
-bwt_model |> 
+my_model |> 
   broom::tidy() |> 
   select(term, estimate, p.value) |>
   knitr::kable(digits = 3)
-  
 ```
 
 Model selection combined a data-driven and a hypothesis-driven approach. Inspection of the data using the skim output showed that p_num_lbw and p_num_sga were 0 for every observation, so they provide no variation and were excluded. Parity was similarly ruled out as nearly all observations were 0, providing little variation. Only 15 of 4,342 observations had a malformation present, so malform was ruled out. 
@@ -302,20 +303,19 @@ Based on prior literature, the final predictors were gestational age (`ga_weeks`
 Gestational age was included since a longer pregnancy allows more time for fetal growth. Additionally, one study identified gestational age, fetal sex, mother's height and pre-pregnancy BMI among the most important predictors of infant birth weight, so these were included (Liu et al., 2022). Maternal smoking was included as it is a well-established risk factor for low birthweight, with studies demonstrating an inverse relationship between infant birthweight and the number of cigarettes smoked per day (Vojisavljevic et al., 2024). Maternal pre-pregnancy BMI and maternal weight gain during pregnancy were both included, as each has been independently associated with infant birthweight (Frederick et al., 2008). With 4,342 observations and 6 estimated coefficients, the sample provides over 700 observations per coefficient, well above the commonly cited minimum of 10-20 per predictor, so coefficient estimates should be stable and the model is unlikely to be overfit.
 
 
-Plot
+Plot model residuals against fitted values 
 
 ```{r}
 birthweight_df |> 
-  modelr::add_predictions(bwt_model) |> 
-  modelr::add_residuals(bwt_model) |> 
+  modelr::add_predictions(my_model) |> 
+  modelr::add_residuals(my_model) |> 
   ggplot(aes(x = pred, y = resid)) + 
   geom_point(alpha = .3) + 
   geom_hline(yintercept = 0, linetype = "dashed", color = "red") + 
   labs(
-    x = "Fitted values (predicted birth weight, g)",
-    y = "Residuals (g)",
-    title = "Residuals vs. fitted values for proposed model")
-  
+    x = "Fitted values",
+    y = "Residuals",
+    title = "Residuals vs. fitted birth weight values for proposed model")
 ```
 
 From this plot, we can see that residuals are generally centered around zero with no pronounced nonlinear pattern, suggesting the linearity assumption is reasonably satisfied. There are some potential issues, most notably that residuals appeared more dispersed at lower fitted values, suggesting variance of residuals may not be constant. There were also several large residuals, indicating that the model substantially over- or underestimated birth weight for some infants.  
@@ -323,14 +323,46 @@ From this plot, we can see that residuals are generally centered around zero wit
 
 Model comparison
 
-```{r}
+Creating training/testing splits for cross-validation
 
+```{r}
+cv_df = 
+  crossv_mc(birthweight_df, 100) |> 
+  mutate(
+    train = map(train, as_tibble),
+    test = map(test, as_tibble))
 ```
 
+Fit models and compute RMSE
 
+```{r}
+cv_df = 
+  cv_df |> 
+  mutate(
+    my_mod = map(train, \(df) lm(bwt ~ ga_weeks + smoke_n + baby_sex + m_height + pp_bmi + wt_gain, data = df)),
+    main_mod = map(train, \(df) lm(bwt ~ b_length + ga_weeks, data = df)),
+    int_mod = map(train, \(df) lm(bwt ~ b_head * b_length * baby_sex, data = df))) |> 
+  mutate(
+    rmse_my = map2_dbl(my_mod, test, rmse),
+    rmse_main = map2_dbl(main_mod, test, rmse),
+    rmse_int = map2_dbl(int_mod, test,  rmse))
+```
 
+Plot distribution of RMSE values for each model
 
+```{r}
+cv_df |> 
+  select(starts_with("rmse")) |> 
+  pivot_longer(
+    everything(),
+    names_to = "model", 
+    values_to = "rmse",
+    names_prefix = "rmse_") |> 
+  mutate(model = fct_inorder(model)) |> 
+  ggplot(aes(x = model, y = rmse)) + geom_violin()
+```
 
+The interaction model (head circumference, length, sex, and all interactions) was the best performing model, with the lowest prediction error, followed by the main effects model with length and gestational age, with my proposed model having the highest. The comparison models likely achieved greater accuracy because they include measurements of the baby's size taken at birth, which would happen at the same time as birth weight measurement collection. In contrast, my proposed model relies only on information available earlier in pregnancy, so it must predict birth weight before it is known, which is inherently more uncertain. I designed the model to predict birth weight before delivery so it could inform clinical decisions, but these results show that this comes at the cost of lower predictive accuracy.
 
 
 ***References***
@@ -340,12 +372,4 @@ Frederick, I. O., Williams, M. A., Sales, A. E., Martin, D. P., & Killien, M. (2
 Liu, Z., Han, N., Su, T., Ji, Y., Bao, H., Zhou, S., Luo, S., Wang, H., Liu, J., & Wang, H. J. (2022). Interpretable machine learning to identify important predictors of birth weight: A prospective cohort study. Frontiers in pediatrics, 10, 899954. https://doi.org/10.3389/fped.2022.899954
 
 Vojisavljevic, D., Rudd, D., Smith, R., & Kandasamy, Y. (2024). The Relationship between Maternal Smoking and Infant Birth Weight: Improving Accuracy through Urine Cotinine Analysis and Effective Medical Record Strategies. Children (Basel, Switzerland), 11(8), 1028. https://doi.org/10.3390/children11081028
-
-
-
-
-
-
-
-
 
