@@ -383,7 +383,7 @@ cv_df |>
 The interaction model (head circumference, length, sex, and all interactions) was the best performing model, with the lowest prediction error, followed by the main effects model with length and gestational age, with my proposed model having the highest. The comparison models likely achieved greater accuracy because they include measurements of the baby's size taken at birth, which would happen at the same time as birth weight measurement collection. In contrast, my proposed model relies only on information available earlier in pregnancy, so it must predict birth weight before it is known, which is inherently more uncertain. I designed the model to predict birth weight before delivery so it could inform clinical decisions, but these results show that this comes at the cost of lower predictive accuracy.
 
 
-***References***
+**References**
 
 Frederick, I. O., Williams, M. A., Sales, A. E., Martin, D. P., & Killien, M. (2008). Pre-pregnancy body mass index, gestational weight gain, and other maternal characteristics in relation to infant birth weight. Maternal and child health journal, 12(5), 557–567. https://doi.org/10.1007/s10995-007-0276-2
 
